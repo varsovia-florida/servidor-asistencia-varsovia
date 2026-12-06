@@ -70,3 +70,33 @@ def sincronizar():
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)
+
+# ... (código anterior) ...
+
+class Estudiante(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(100), nullable=False)
+    sede = db.Column(db.String(50), nullable=False)
+    grado = db.Column(db.String(50), nullable=False)
+    foto_ruta = db.Column(db.String(255), nullable=True)
+
+# ... (dentro de app.app_context(): db.create_all()) ...
+
+@app.route('/estudiantes', methods=['GET'])
+def obtener_estudiantes():
+    estudiantes = Estudiante.query.all()
+    return jsonify([{
+        'id': e.id, 'nombre': e.nombre, 'sede': e.sede, 'grado': e.grado
+    } for e in estudiantes]), 200
+
+@app.route('/sincronizar_estudiantes', methods=['POST'])
+def sincronizar_estudiantes():
+    datos = request.json
+    estudiantes = datos.get('estudiantes', [])
+    for e in estudiantes:
+        existente = db.session.get(Estudiante, e['id'])
+        if not existente:
+            nuevo = Estudiante(id=e['id'], nombre=e['nombre'], sede=e['sede'], grado=e['grado'])
+            db.session.add(nuevo)
+    db.session.commit()
+    return jsonify({"mensaje": "Estudiantes sincronizados"}), 200
